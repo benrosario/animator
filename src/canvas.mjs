@@ -177,12 +177,19 @@ function drawUpToU(p, u) {
   ctx.strokeStyle = p.color;
   ctx.fillStyle = p.color;
   // A filled shape paints the sector the pen has swept, from the center out to
-  // the outline drawn so far. The interior grows with the pen and is solid once
-  // the outline closes, instead of popping in complete.
-  if (p.filled && count >= 3 && f > 0) {
+  // the outline drawn so far. Once the pen has gone all the way around, fill the
+  // closed outline itself so the seam where the stroke started is solid.
+  if (p.filled && count >= 3 && u >= 1) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0], pts[1]);
+    for (let i = 1; i < count; i++) ctx.lineTo(pts[2 * i], pts[2 * i + 1]);
+    ctx.closePath();
+    ctx.fill();
+  } else if (p.filled && count >= 3 && f > 0) {
     const [cx, cy] = loopCentroid(pts, count);
     ctx.beginPath();
     ctx.moveTo(cx, cy);
+    ctx.lineTo(pts[0], pts[1]);
     traceTo(pts, k, segs, frac);
     ctx.closePath();
     ctx.fill();

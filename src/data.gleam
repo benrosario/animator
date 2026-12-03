@@ -34,7 +34,7 @@ const storage_key = "animator-library"
 pub const new_option = "__new__"
 
 /// Starter source for a newly created drawing.
-pub const new_drawing_source = "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n"
+pub const new_drawing_source = "fn draw(shape_slider: Int) -> List(Path) {\n  []\n}\n"
 
 pub type Drawing {
   Drawing(name: String, source: String)

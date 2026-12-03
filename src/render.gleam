@@ -140,7 +140,10 @@ fn css_color(color: Color) -> String {
 // smooth even though the draw language only stores integer points.
 fn circle_points(center: Point, radius: Float) -> List(Point) {
   let segments = 48
-  points_from(center, radius, segments, 0, [])
+  // Stop one step short of a full turn, then repeat the first point exactly.
+  // Sampling the last step with sin/cos does not land back on the start, which
+  // left a slit in a filled disk.
+  close_loop(points_from(center, radius, segments, 0, []))
 }
 
 fn rect_points(
@@ -232,7 +235,7 @@ fn points_from(
   i: Int,
   acc: List(Point),
 ) -> List(Point) {
-  case i > segments {
+  case i >= segments {
     True -> list.reverse(acc)
     False -> {
       let t =
