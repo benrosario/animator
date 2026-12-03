@@ -176,28 +176,39 @@ function drawUpToU(p, u) {
   ctx.lineWidth = p.thickness;
   ctx.strokeStyle = p.color;
   ctx.fillStyle = p.color;
-  // A filled shape paints the sector the pen has swept, from the center out to
-  // the outline drawn so far. Once the pen has gone all the way around, fill the
-  // closed outline itself so the seam where the stroke started is solid.
-  if (p.filled && count >= 3 && u >= 1) {
-    ctx.beginPath();
-    ctx.moveTo(pts[0], pts[1]);
-    for (let i = 1; i < count; i++) ctx.lineTo(pts[2 * i], pts[2 * i + 1]);
-    ctx.closePath();
-    ctx.fill();
-  } else if (p.filled && count >= 3 && f > 0) {
-    const [cx, cy] = loopCentroid(pts, count);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(pts[0], pts[1]);
-    traceTo(pts, k, segs, frac);
-    ctx.closePath();
-    ctx.fill();
+  // Fill stays inside the real outline. A finished shape is that whole outline,
+  // the same silhouette as the placement preview. While the pen is still going,
+  // only the part of that outline drawn so far is filled, so a star or triangle
+  // never keeps a wedge cut out of it.
+  if (p.filled && count >= 3 && f > 0) {
+    if (u >= 1 || k >= segs) {
+      traceClosed(pts, count);
+      ctx.fill();
+    } else {
+      ctx.save();
+      traceClosed(pts, count);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.moveTo(pts[0], pts[1]);
+      traceTo(pts, k, segs, frac);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
   }
   ctx.beginPath();
   ctx.moveTo(pts[0], pts[1]);
   traceTo(pts, k, segs, frac);
   ctx.stroke();
+}
+
+// The full closed outline. Used both to fill a finished shape and to keep a
+// partial fill from painting outside it.
+function traceClosed(pts, count) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0], pts[1]);
+  for (let i = 1; i < count; i++) ctx.lineTo(pts[2 * i], pts[2 * i + 1]);
+  ctx.closePath();
 }
 
 // Points of the polyline from the second vertex through the pen's current tip.
@@ -210,21 +221,5 @@ function traceTo(pts, k, segs, frac) {
     const by = pts[2 * k + 3];
     ctx.lineTo(ax + (bx - ax) * frac, ay + (by - ay) * frac);
   }
-}
-
-// Center of a closed loop. The last point repeats the first so the stroke meets
-// itself; that duplicate is left out of the average.
-function loopCentroid(pts, count) {
-  let n = count;
-  const dx = pts[0] - pts[2 * (n - 1)];
-  const dy = pts[1] - pts[2 * (n - 1) + 1];
-  if (dx * dx + dy * dy < 1) n -= 1;
-  let sx = 0;
-  let sy = 0;
-  for (let i = 0; i < n; i++) {
-    sx += pts[2 * i];
-    sy += pts[2 * i + 1];
-  }
-  return [sx / n, sy / n];
 }
 
